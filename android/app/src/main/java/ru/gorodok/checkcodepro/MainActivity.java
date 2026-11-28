@@ -79,7 +79,6 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private FrameLayout root;
-    private FrameLayout teableOverlay;
     private View splash;
     private WindowInsets lastInsets;
     private ValueCallback<Uri[]> filePathCallback;
@@ -447,7 +446,7 @@ public class MainActivity extends Activity {
 
         @android.webkit.JavascriptInterface
         public String version() {
-            return "1.0.2";
+            return "1.0.3";
         }
 
         @android.webkit.JavascriptInterface
@@ -461,11 +460,6 @@ public class MainActivity extends Activity {
         }
 
         @android.webkit.JavascriptInterface
-        public void importTeable(final String url) {
-            runOnUiThread(() -> openTeableImportView(url));
-        }
-
-        @android.webkit.JavascriptInterface
         public void fetchText(final String url, final int requestId) {
             fetchExecutor.execute(() -> {
                 String result;
@@ -475,7 +469,10 @@ public class MainActivity extends Activity {
                     conn.setReadTimeout(FETCH_TIMEOUT);
                     conn.setInstanceFollowRedirects(true);
                     conn.setRequestProperty("User-Agent",
-                            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+                            "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36");
+                    conn.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                    conn.setRequestProperty("Accept-Language", "ru-RU,ru;q=0.9,en;q=0.8");
+                    conn.setRequestProperty("Accept-Encoding", "identity");
                     conn.connect();
                     int code = conn.getResponseCode();
                     if (code != 200) {
@@ -514,103 +511,5 @@ public class MainActivity extends Activity {
         public int nextFetchId() {
             return fetchIdCounter.incrementAndGet();
         }
-
-        @android.webkit.JavascriptInterface
-        public void receiveTeable(final String json) {
-            if (teableOverlay != null) {
-                teableOverlay.removeAllViews();
-                root.removeView(teableOverlay);
-                teableOverlay = null;
-            }
-            callJs("window.__onTeableData && window.__onTeableData(" + json + ")");
-        }
-
-        @android.webkit.JavascriptInterface
-        public String getUa() {
-            return webView != null ? webView.getSettings().getUserAgentString() : "";
-        }
-    }
-
-    private void openTeableImportView(final String url) {
-        if (teableOverlay != null) return;
-        teableOverlay = new FrameLayout(this);
-        teableOverlay.setBackgroundColor(0xCC000000);
-        teableOverlay.setClickable(true);
-        teableOverlay.setFocusable(true);
-        teableOverlay.setLayoutParams(new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
-
-        FrameLayout inner = new FrameLayout(this);
-        FrameLayout.LayoutParams innerLp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT);
-        int margin = getResources().getDisplayMetrics().densityDpi >= 420 ? 64 : 24;
-        innerLp.setMargins(margin, margin, margin, margin);
-        inner.setLayoutParams(innerLp);
-        inner.setBackgroundColor(0xFFFFFFFF);
-        inner.setElevation(24);
-        teableOverlay.addView(inner);
-
-        WebView teableWv = new WebView(this);
-        teableWv.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                String hook = "javascript:(function(){if(window.__teablePoller)return;" +
-                        "window.__teablePoller=setInterval(function(){" +
-                        "var el=document.getElementById('__NEXT_DATA__');" +
-                        "if(!el)return;" +
-                        "try{var p=JSON.parse(el.textContent);" +
-                        "var pp=p&&p.props&&p.props.pageProps;" +
-                        "if(pp&&pp.recordsServerData&&pp.recordsServerData.records){" +
-                        "clearInterval(window.__teablePoller);" +
-                        "window.TeableBridge.onData(el.textContent);" +
-                        "}}catch(e){}" +
-                        "},500);" +
-                        "setTimeout(function(){if(window.__teablePoller){clearInterval(window.__teablePoller)}},120000);" +
-                        "})()";
-                view.evaluateJavascript(hook, null);
-            }
-        });
-        teableWv.getSettings().setJavaScriptEnabled(true);
-        teableWv.getSettings().setDomStorageEnabled(true);
-        teableWv.getSettings().setUserAgentString(webView.getSettings().getUserAgentString());
-        teableWv.addJavascriptInterface(new Object() {
-            @android.webkit.JavascriptInterface
-            public void onData(final String json) {
-                runOnUiThread(() -> {
-                    if (teableOverlay != null) {
-                        teableOverlay.removeAllViews();
-                        root.removeView(teableOverlay);
-                        teableOverlay = null;
-                    }
-                    callJs("window.__onTeableData && window.__onTeableData(" + json + ")");
-                });
-            }
-        }, "TeableBridge");
-        teableWv.loadUrl(url);
-        inner.addView(teableWv, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
-
-        // Кнопка закрытия
-        android.widget.TextView closeBtn = new android.widget.TextView(this);
-        closeBtn.setText("✕");
-        closeBtn.setTextSize(24);
-        closeBtn.setTextColor(0xFF888888);
-        closeBtn.setGravity(android.view.Gravity.CENTER);
-        closeBtn.setBackground(null);
-        FrameLayout.LayoutParams closeLp = new FrameLayout.LayoutParams(56, 56);
-        closeLp.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
-        closeBtn.setOnClickListener(v -> {
-            if (teableOverlay != null) {
-                teableOverlay.removeAllViews();
-                root.removeView(teableOverlay);
-                teableOverlay = null;
-            }
-        });
-        teableOverlay.addView(closeBtn, closeLp);
-
-        root.addView(teableOverlay);
     }
 }

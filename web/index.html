@@ -273,12 +273,6 @@
       </div>
 
       <label class="field">
-        <span class="field-label">Адрес базы (Teable API)</span>
-        <input id="baseUrlInput" type="url" placeholder="https://…/api/table/…/records" />
-        <span class="field-hint">Необязательно. Если задан — «Проверка» попробует сверить коды удалённо.</span>
-      </label>
-
-      <label class="field">
         <span class="field-label">GitHub-репозиторий для обновлений</span>
         <input id="repoInput" type="text" placeholder="owner/repo" />
       </label>
@@ -286,17 +280,6 @@
       <div class="setting-row">
         <div><strong>Проверить обновления</strong><p class="muted small" id="updateStatus">Версия <span id="appVersion">1.0.0</span></p></div>
         <button class="btn ghost small" id="checkUpdatesBtn" type="button"><svg class="i"><use href="#i-refresh"/></svg>Проверить</button>
-      </div>
-
-      <div class="setting-row">
-        <div><strong>Импорт из Teable</strong><p class="muted small">Вставьте ссылку на общую таблицу Teable (share link)</p></div>
-      </div>
-      <label class="field">
-        <input id="teableLinkInput" type="url" placeholder="https://app.teable.ai/s/..." />
-      </label>
-      <div class="setting-row" style="padding-top:0;border:none">
-        <button class="btn ghost small" id="teableImportBtn" type="button"><svg class="i"><use href="#i-download"/></svg>Импортировать</button>
-        <span class="muted small" id="teableStatus"></span>
       </div>
 
       <div class="setting-row">

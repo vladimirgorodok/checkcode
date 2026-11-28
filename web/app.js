@@ -151,15 +151,8 @@ async function runCheck() {
   const prev = btn.innerHTML;
   btn.innerHTML = '<span class="loader-dot"></span><span>Проверяем…</span>';
 
-  let remote = null;
-  if (state.settings.baseUrl) remote = await fetchRemote();
-
   checkResults = codes.map((code) => {
     const row = findCode(state.codes, code);
-    const remoteRow = remote ? remote.find((r) => normalizeCode(r.code) === code) : null;
-    if (remoteRow) {
-      return { code, status: remoteRow.status, found: true, note: 'База Teable', remote: true, rowId: row?.id };
-    }
     if (row) {
       return { code, status: row.status, found: true, note: row.label || 'Локальная база', rowId: row.id };
     }
@@ -170,27 +163,6 @@ async function runCheck() {
   btn.innerHTML = prev;
   renderResults();
   haptic(20);
-}
-
-async function fetchRemote() {
-  try {
-    const url = new URL(state.settings.baseUrl);
-    url.searchParams.set('take', '1000');
-    const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const records = Array.isArray(data.records) ? data.records : Array.isArray(data) ? data : [];
-    return records.map((rec) => {
-      const f = rec.fields || rec;
-      const code = f.code || f.Code || f['Код'] || f['код'] || '';
-      const st = (f.status || f.Status || f['Статус'] || '').toString().toLowerCase();
-      let status = 'unknown';
-      if (/active|актив/.test(st)) status = 'active';
-      else if (/used|использ/.test(st)) status = 'used';
-      else if (/expired|истек|истёк/.test(st)) status = 'expired';
-      return { code: normalizeCode(code), status };
-    }).filter((r) => r.code);
-  } catch { return null; }
 }
 
 function renderResults() {
@@ -481,7 +453,6 @@ $('#codeDeleteBtn').addEventListener('click', () => {
 
 /* ─────────── Настройки ─────────── */
 $('#settingsBtn').addEventListener('click', () => {
-  $('#baseUrlInput').value = state.settings.baseUrl || '';
   $('#repoInput').value = state.settings.repo || '';
   $('#appVersion').textContent = APP_VERSION;
   setThemeSwitch(state.settings.theme);
@@ -499,12 +470,6 @@ $('#themeSwitch').addEventListener('click', (e) => {
   applyTheme(state.settings.theme);
   setThemeSwitch(state.settings.theme);
   saveState();
-});
-
-$('#baseUrlInput').addEventListener('change', (e) => {
-  state.settings.baseUrl = e.target.value.trim();
-  saveState();
-  toast(state.settings.baseUrl ? 'Адрес базы сохранён' : 'Удалённая база отключена');
 });
 
 $('#repoInput').addEventListener('change', (e) => {
@@ -544,164 +509,91 @@ $('#importFile').addEventListener('change', (e) => {
   e.target.value = '';
 });
 
-/* ─────────── Импорт из Teable ─────────── */
-$('#teableImportBtn').addEventListener('click', importFromTeable);
-
-async function importFromTeable() {
-  const link = $('#teableLinkInput').value.trim();
-  if (!link || !link.startsWith('https://app.teable.ai/s/')) {
-    toast('Вставьте ссылку вида https://app.teable.ai/s/...', 'bad');
-    return;
-  }
-  const shareId = link.split('/s/')[1]?.split('?')[0]?.split('/')[0];
-  if (!shareId) { toast('Не удалось распознать shareId из ссылки', 'bad'); return; }
-
-  const statusEl = $('#teableStatus');
-  statusEl.textContent = 'Получаем данные…';
-
-  // На устройстве — открываем overlay WebView (обходит Cloudflare)
-  if (bridge && bridge.importTeable) {
-    statusEl.textContent = 'Открываем Teable…';
-    try { bridge.importTeable(link); } catch (e) {
-      toast('Не удалось открыть: ' + e.message, 'bad');
-      statusEl.textContent = '';
-    }
-    return;
-  }
-
-  // fallback: прямой fetch
-  try {
-    const text = await nativeFetch(`https://app.teable.ai/s/${shareId}`);
-    const m = text.match(/<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/);
-    if (!m) { toast('Не удалось найти данные на странице', 'bad'); statusEl.textContent = ''; return; }
-
-    const nextData = JSON.parse(m[1]);
-    const pageProps = nextData?.props?.pageProps;
-    if (!pageProps?.recordsServerData?.records) {
-      toast('В таблице нет записей', 'bad');
-      statusEl.textContent = '';
-      return;
-    }
-    mergeTeableRecords(pageProps);
-  } catch (err) {
-    toast('Ошибка: ' + err.message, 'bad');
-    statusEl.textContent = '';
-  }
-}
-
-/** Коллбэк от нативного overlay WebView */
-window.__onTeableData = (rawJson) => {
-  try {
-    const nextData = JSON.parse(rawJson);
-    const pp = nextData?.props?.pageProps || nextData;
-    if (!pp.recordsServerData?.records) {
-      toast('В таблице нет записей', 'bad');
-      $('#teableStatus').textContent = '';
-      return;
-    }
-    mergeTeableRecords(pp);
-  } catch (err) {
-    toast('Ошибка разбора: ' + err.message, 'bad');
-    $('#teableStatus').textContent = '';
-  }
-
-  function mergeTeableRecords(pageProps) {
-    const records = pageProps.recordsServerData.records;
-    const fields = pageProps.fieldServerData || [];
-    const fieldNameToId = {};
-    fields.forEach((f) => { fieldNameToId[f.name] = f.id; });
-
-    const codeField = fieldNameToId['Код'] || 'fldzE0gw5OWkmkHh6xD';
-    const statusField = fieldNameToId['Статус'] || 'fld3TxijhTIyr0v7Xic';
-    const commentField = fieldNameToId['Комментарий'] || 'fldcRMSIaJrLLMcRA9U';
-    const sourceField = fieldNameToId['Источник'];
-    const statusMap = { 'Активен': 'active', 'Использован': 'used', 'Заблокирован': 'expired' };
-
-    let added = 0;
-    records.forEach((r) => {
-      const f = r.fields || {};
-      const code = (f[codeField] || f['Код'] || '').toString().trim();
-      if (!code) return;
-      if (findCode(state.codes, code)) return;
-      const rawStatus = (f[statusField] || '').toString();
-      const status = statusMap[rawStatus] || 'active';
-      const label = (f[commentField] || '').toString().slice(0, 80);
-      const source = sourceField ? (f[sourceField] || '') : '';
-      const note = 'Импорт Teable' + (source ? ': ' + source : '');
-      state.codes.push(sanitizeCodeRow({
-        id: uid(), code, status, label, note, source: 'teable',
-        createdAt: nowISO(), updatedAt: nowISO(),
-      }));
-      added++;
-    });
-
-    if (added) { saveState(); renderBase(); }
-    toast(`Добавлено кодов: ${added}`, added ? 'ok' : '');
-    const st = $('#teableStatus');
-    if (st) st.textContent = added ? `Добавлено: ${added}` : 'Новых кодов нет';
-  }
-};
-
 /* ─────────── Автопоиск в Агенте ─────────── */
 const AGENT_SOURCES = [
-  'https://t.me/s/bonuslesta',
-  'https://vk.com/bonuslesta',
+  { name: 'Telegram', url: 'https://t.me/s/bonuslesta' },
+  { name: 'VK', url: 'https://vk.com/bonuslesta' },
 ];
 
 $('#agentAutoBtn').addEventListener('click', runAgentAutoSearch);
 
+/** Грубый HTML → текст (для страниц каналов). */
+function htmlToText(html) {
+  return String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h\d|li)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;/gi, "'")
+    .replace(/&laquo;/gi, '«')
+    .replace(/&raquo;/gi, '»')
+    .replace(/[ \t]+/g, ' ');
+}
+
+function fetchWithTimeout(url, ms = 20000) {
+  return Promise.race([
+    nativeFetch(url),
+    new Promise((_, reject) => setTimeout(() => reject(new Error('таймаут')), ms)),
+  ]);
+}
+
 async function runAgentAutoSearch() {
   const statusEl = $('#agentAutoStatus');
-  statusEl.textContent = 'Сканируем…';
   const btn = $('#agentAutoBtn');
   const prev = btn.innerHTML;
   btn.innerHTML = '<span class="loader-dot"></span><span>Поиск…</span>';
   btn.disabled = true;
+  statusEl.textContent = 'Сканируем источники…';
 
-  const allTexts = [];
+  const allFound = [];
+  const seen = new Set();
+  const report = [];
 
-  for (const source of AGENT_SOURCES) {
+  for (const src of AGENT_SOURCES) {
     try {
       let text = '';
       if (bridge && bridge.fetchText) {
-        text = await nativeFetch(source);
+        text = await fetchWithTimeout(src.url);
       } else {
-        const res = await fetch(source);
+        const res = await fetch(src.url);
         if (res.ok) text = await res.text();
-        else text = '';
       }
-      if (text) allTexts.push(text);
+      if (!text || text.length < 50) { report.push(`${src.name}: пусто`); continue; }
+
+      const plain = htmlToText(text);
+      const found = extractCandidates(plain, 60);
+      let n = 0;
+      for (const c of found) {
+        if (seen.has(c.code)) continue;
+        seen.add(c.code);
+        const row = findCode(state.codes, c.code);
+        allFound.push({ ...c, inBase: !!row, rowId: row?.id || null });
+        n++;
+      }
+      report.push(`${src.name}: ${n}`);
     } catch (e) {
-      // ignore per-source errors
+      const msg = String(e?.message || e || 'ошибка').slice(0, 40);
+      report.push(`${src.name}: ${msg}`);
     }
   }
 
   btn.innerHTML = prev;
   btn.disabled = false;
-
-  const allFound = [];
-  const seenCodes = new Set();
-
-  for (const text of allTexts) {
-    const found = extractCandidates(text, 40);
-    for (const c of found) {
-      if (!seenCodes.has(c.code)) {
-        seenCodes.add(c.code);
-        const row = findCode(state.codes, c.code);
-        allFound.push({ ...c, inBase: !!row, rowId: row?.id || null });
-      }
-    }
-  }
+  statusEl.textContent = report.join(' · ');
 
   if (!allFound.length) {
-    statusEl.textContent = 'Кодов не найдено (возможно CORS)';
-    toast('Автопоиск не нашёл коды. Вставьте текст вручную.', 'bad');
+    toast('Автопоиск: кодов не найдено', '');
     return;
   }
 
   agentResults = allFound;
   renderAgent();
-  statusEl.textContent = `Найдено: ${allFound.length}`;
   toast(`Автопоиск: ${allFound.length} кодов`, 'ok');
 }
 

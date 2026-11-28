@@ -4,7 +4,7 @@
 const bridge = typeof window !== 'undefined' && window.CheckCodeBridge;
 export const APP_VERSION = (bridge && bridge.appVersion)
   ? bridge.appVersion()
-  : '1.0.1';
+  : '1.0.3';
 export const STORAGE_KEY = 'checkcode.v1';
 export const MAX_CODES = 200;
 
@@ -83,7 +83,13 @@ export function parseCodesInput(text, limit = 500) {
 const STOP = new Set([
   'HTTP', 'HTTPS', 'WWW', 'COM', 'RU', 'ORG', 'NET', 'THE', 'AND', 'FOR', 'YOU', 'ALL',
   'NEW', 'GET', 'USE', 'CODE', 'PROMO', 'LINK', 'MORE', 'FREE', 'WITH', 'THIS', 'THAT',
-  'СЕГОДНЯ', 'ЗАВТРА', 'ПОСЛЕ', 'БОЛЬШЕ', 'ВСЕМ', 'ТОЛЬКО', 'НАШИ', 'НОВЫЙ', 'НОВОЕ',
+  'HTML', 'NULL', 'TRUE', 'FALSE', 'JS', 'CSS', 'PHP', 'API', 'URL', 'URI', 'JSON',
+  'TELEGRAM', 'VKONTAKTE', 'YOUTUBE', 'DISCORD', 'INSTAGRAM', 'TIKTOK', 'TWITTER',
+  'LESTA', 'TANKS', 'TANKI', 'WOT', 'LESTA', 'TANK', 'BONUS', 'BONUSY',
+  'PROMOKOD', 'PROMOCODE', 'PROMOCODE', 'СЕГОДНЯ', 'ЗАВТРА', 'ПОСЛЕ', 'БОЛЬШЕ',
+  'ВСЕМ', 'ТОЛЬКО', 'НАШИ', 'НОВЫЙ', 'НОВОЕ', 'ССЫЛКА', 'ССЫЛКЕ', 'ПОДРОБНЕЕ',
+  'ПОДАРОК', 'ПОДАРКИ', 'АКЦИЯ', 'АКЦИИ', 'БОНУС', 'БОНУСЫ', 'ПРОМОКОД', 'ПРОМОКОДЫ',
+  'КУПОН', 'КУПОНЫ', 'СКИДКА', 'СКИДКИ', 'КОД', 'КОДЫ', 'ИГРА', 'ИГРЕ', 'ИГРУ',
 ]);
 
 export function extractCandidates(text, limit = 40) {
@@ -98,19 +104,31 @@ export function extractCandidates(text, limit = 40) {
     if (!/^[A-Z0-9][A-Z0-9._-]{2,31}$/.test(c)) return;
     if (STOP.has(c)) return;
     if (/^[0-9]+$/.test(c) && c.length < 5) return; // слишком короткие числовые
-    if (/^[A-Z]+$/.test(c) && c.length < 5) return;  // короткие слова
     seen.add(c);
     results.push({ code: c, reason, index });
   };
 
-  // 1) коды рядом с ключевыми словами
-  const kw = /(промокод[а-яё]*|промо\s*код[а-яё]*|купон[а-яё]*|код[а-яё]*|code[a-z]*|promo[a-z]*|coupon[a-z]*|бонус[а-яё]*|bonus[a-z]*|скидк[а-яё]*)\s*[:№#\-]?\s*([A-Za-z0-9._-]{3,32})/gi;
+  // 1) коды рядом с ключевыми словами (в пределах строки, до 6 подряд)
+  const kw = /(промокод[а-яё]*|промо\s*код[а-яё]*|купон[а-яё]*|код[а-яё]*|code[a-z]*|promo[a-z]*|coupon[a-z]*|бонус[а-яё]*|bonus[a-z]*|скидк[а-яё]*)\s*[:№#\-]?\s*/gi;
   let m;
   while ((m = kw.exec(src))) {
-    push(m[2], 'рядом с ключевым словом', m.index);
+    let tail = src.slice(m.index + m[0].length, m.index + m[0].length + 100);
+    const nl = tail.indexOf('\n');
+    if (nl >= 0) tail = tail.slice(0, nl);
+    // обрезаем на первом предложении/восклицании
+    tail = tail.split(/[.!?]/)[0] || tail;
+    const list = tail.match(/[A-Za-z0-9][A-Za-z0-9._-]{2,31}|[А-Яа-яЁё]+/g) || [];
+    let count = 0;
+    for (const t of list) {
+      if (count >= 6) break;
+      if (/^[А-Яа-яЁё]/.test(t)) break; // упёрлись в русское слово
+      const before = results.length;
+      push(t, 'рядом с ключевым словом', m.index + m[0].length);
+      if (results.length > before) count++;
+    }
   }
 
-  // 2) любые длинные alnum-токены (латиница+цифры)
+  // 2) токены с цифрами и латиницей (классические промокоды)
   const tok = /\b[A-Za-z0-9][A-Za-z0-9._-]{3,31}\b/g;
   while ((m = tok.exec(src))) {
     const t = m[0];
@@ -118,6 +136,15 @@ export function extractCandidates(text, limit = 40) {
     const hasLetter = /[A-Za-z]/.test(t);
     if (!(hasDigit && hasLetter)) continue;
     push(t, 'похоже на код', m.index);
+  }
+
+  // 3) слова только из заглавных латинских букв (например FERSTERBESTER)
+  const caps = /\b[A-Z][A-Z0-9._-]{4,31}\b/g;
+  while ((m = caps.exec(src))) {
+    const t = m[0];
+    if (!/^[A-Z]/.test(t)) continue;
+    if (/[a-z]/.test(t)) continue;
+    push(t, 'слово заглавными', m.index);
   }
 
   results.sort((a, b) => a.index - b.index);
