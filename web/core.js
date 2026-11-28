@@ -1,6 +1,10 @@
 /* CheckCode Pro — ядро: чистые функции без DOM */
 
-export const APP_VERSION = '1.0.0';
+// APP_VERSION — читаем из нативного моста или fallback
+const bridge = typeof window !== 'undefined' && window.CheckCodeBridge;
+export const APP_VERSION = (bridge && bridge.appVersion)
+  ? bridge.appVersion()
+  : '1.0.1';
 export const STORAGE_KEY = 'checkcode.v1';
 export const MAX_CODES = 200;
 
@@ -152,6 +156,7 @@ export function sanitizeCodeRow(row) {
 export function defaultState() {
   return {
     version: 1,
+    builtinRev: 0,
     codes: [],
     settings: {
       theme: 'dark',
@@ -174,7 +179,7 @@ export function sanitizeState(raw) {
       ? raw.settings.repo.slice(0, 120)
       : base.settings.repo,
   };
-  return { version: 1, codes, settings };
+  return { version: 1, builtinRev: typeof raw.builtinRev === 'number' ? raw.builtinRev : 0, codes, settings };
 }
 
 export function summarize(codes) {
@@ -211,8 +216,6 @@ export function debounce(fn, wait = 200) {
  */
 let fetchCallbacks = {};
 let fetchIdCounter = 0;
-
-const bridge = typeof window !== 'undefined' && window.CheckCodeBridge;
 
 export async function nativeFetch(url) {
   if (bridge && bridge.nextFetchId) {
