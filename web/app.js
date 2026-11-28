@@ -610,7 +610,7 @@ window.__applySafeArea = (top, right, bottom, left) => {
 /* ─────────── Инициализация ─────────── */
 applyTheme(state.settings.theme);
 renderBase();
-setTimeout(() => { if (state.codes.length) checkUpdates(false); }, 1200);
+setTimeout(() => checkUpdates(false), 1200);
 
 window.__appBack = () => {
   if (!$('#codeSheet').hidden) { closeSheet('codeSheet'); return true; }
