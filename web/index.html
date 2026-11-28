@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="description" content="CheckCode Pro — проверка, поиск и база кодов. Один код или список, статусы, агент поиска и облачная база." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CheckCode Pro" />
+  <title>CheckCode Pro</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/favicon.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 6.8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.2 5 6v5.4c0 4.4 3 8.1 7 9.4 4-1.3 7-5 7-9.4V6l-7-2.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.8 12 2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-agent" viewBox="0 0 24 24"><path d="M12 3.5c.7 4.4 2.9 6.6 7.3 7.3-4.4.7-6.6 2.9-7.3 7.3-.7-4.4-2.9-6.6-7.3-7.3 4.4-.7 6.6-2.9 7.3-7.3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="18.5" cy="17.5" r="2" fill="none" stroke="currentColor" stroke-width="1.4"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="7" ry="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.5 8.5V6.9a2.4 2.4 0 0 0-2.4-2.4H6.9a2.4 2.4 0 0 0-2.4 2.4v6.2a2.4 2.4 0 0 0 2.4 2.4h1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9 7V4.8h6V7M7 7l1 13h8l1-13M10 10.5l.4 6M14 10.5l-.4 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.2 13.5c.05-.5.05-1 0-1.5l1.5-1.2-1.7-3-1.9.7c-.4-.3-.9-.6-1.4-.8L15.4 5h-3.5l-.3 2.2c-.5.2-1 .5-1.4.8l-1.9-.7-1.7 3 1.5 1.2c-.05.5-.05 1 0 1.5L6.6 15l1.7 3 1.9-.7c.4.3.9.6 1.4.8l.3 2.2h3.5l.3-2.2c.5-.2 1-.5 1.4-.8l1.9.7 1.7-3-1.5-1.2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m0 0 4.2-4.2M12 15l-4.2-4.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5m0 0 4.2 4.2M12 5 7.8 9.2M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5 7.5 12l7 7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="m5 19 1-4.2L16.4 4.4a1.6 1.6 0 0 1 2.3 0l1 1a1.6 1.6 0 0 1 0 2.3L9.2 18 5 19Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.66 0l2.83-2.83a4 4 0 1 0-5.66-5.66L11.4 7.1M14 10a4 4 0 0 0-5.66 0l-2.83 2.83a4 4 0 1 0 5.66 5.66L12.6 16.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M18 6l-2.5 2.5M8.5 15.5 6 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18L12 4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 10v4M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <div id="app" class="app-shell">
+    <!-- ═══ Шапка ═══ -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark"><img src="icons/icon-192.png" alt="" width="38" height="38" /></span>
+        <span class="brand-text">
+          <span class="brand-title">CheckCode<span class="accent">Pro</span></span>
+          <span class="brand-sub">проверка · поиск · база</span>
+        </span>
+      </div>
+      <button class="icon-btn" id="updateBtn" type="button" aria-label="Обновление" hidden>
+        <svg class="i"><use href="#i-download"/></svg><span class="dot"></span>
+      </button>
+      <button class="icon-btn" id="settingsBtn" type="button" aria-label="Настройки">
+        <svg class="i"><use href="#i-settings"/></svg>
+      </button>
+    </header>
+
+    <div id="updateBanner" class="update-banner" hidden>
+      <svg class="i"><use href="#i-download"/></svg>
+      <span id="updateBannerText">Доступна новая версия</span>
+      <button class="btn-mini" id="updateBannerBtn" type="button">Скачать</button>
+    </div>
+
+    <!-- ═══ Экран: Проверка ═══ -->
+    <main class="screen" id="screenCheck">
+      <section class="hero card">
+        <div class="hero-glow"></div>
+        <div class="hero-head">
+          <div class="hero-icon"><svg class="i"><use href="#i-shield"/></svg></div>
+          <div>
+            <h1>Проверка кодов</h1>
+            <p class="muted">Один код или целый список — через запятую и с новой строки.</p>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="field-label">Коды для проверки</span>
+          <textarea id="checkInput" rows="4" placeholder="GALAXY2024, TEST1234&#10;WEEKEND-15" autocomplete="off" spellcheck="false"></textarea>
+          <span class="field-hint" id="checkHint">Поддерживаются списки: запятая, пробел, новая строка.</span>
+        </label>
+
+        <div class="hero-actions">
+          <button class="btn primary" id="checkBtn" type="button">
+            <svg class="i"><use href="#i-check"/></svg><span>Проверить</span>
+          </button>
+          <button class="btn ghost" id="checkPasteBtn" type="button" title="Вставить из буфера">
+            <svg class="i"><use href="#i-copy"/></svg>
+          </button>
+          <button class="btn ghost" id="checkClearBtn" type="button" title="Очистить">
+            <svg class="i"><use href="#i-close"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="results" id="resultsSection" hidden>
+        <div class="section-row">
+          <h2>Результаты <span class="count-chip" id="resultsCount">0</span></h2>
+          <button class="link-btn" id="resultsCopyBtn" type="button">Копировать всё</button>
+        </div>
+        <div id="resultsList" class="stack"></div>
+      </section>
+
+      <section class="empty" id="checkEmpty">
+        <div class="empty-art"><svg class="i big"><use href="#i-sparkle"/></svg></div>
+        <h3>Пока ничего не проверяли</h3>
+        <p class="muted">Вставьте коды выше — мы сверим их с вашей базой и покажем статус каждого.</p>
+      </section>
+    </main>
+
+    <!-- ═══ Экран: Агент ═══ -->
+    <main class="screen" id="screenAgent" hidden>
+      <section class="hero card">
+        <div class="hero-glow alt"></div>
+        <div class="hero-head">
+          <div class="hero-icon alt"><svg class="i"><use href="#i-agent"/></svg></div>
+          <div>
+            <h1>Агент кодов</h1>
+            <p class="muted">Вставьте текст из Telegram, VK или статьи — найдём коды и кандидатов.</p>
+          </div>
+        </div>
+        <label class="field">
+          <span class="field-label">Текст поста или заметки</span>
+          <textarea id="agentInput" rows="6" placeholder="Скидка 15% по промокоду GALAXY2024, действует до 30 июня..." autocomplete="off"></textarea>
+        </label>
+        <div class="hero-actions">
+          <button class="btn primary alt" id="agentRunBtn" type="button">
+            <svg class="i"><use href="#i-sparkle"/></svg><span>Найти коды</span>
+          </button>
+          <button class="btn ghost" id="agentClearBtn" type="button" title="Очистить">
+            <svg class="i"><use href="#i-close"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <section class="sources card">
+        <h2>Официальные каналы</h2>
+        <p class="muted small">Откройте источник, скопируйте текст и вставьте его выше.</p>
+        <div class="chips" id="sourceChips">
+          <a class="chip" href="https://t.me/" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg>Telegram</a>
+          <a class="chip" href="https://vk.com/" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg>VK</a>
+          <a class="chip" href="https://www.google.com/search?q=%D0%BF%D1%80%D0%BE%D0%BC%D0%BE%D0%BA%D0%BE%D0%B4" target="_blank" rel="noopener"><svg class="i"><use href="#i-search"/></svg>Веб-поиск</a>
+        </div>
+      </section>
+
+      <section class="results" id="agentSection" hidden>
+        <div class="section-row">
+          <h2>Найдено <span class="count-chip" id="agentCount">0</span></h2>
+          <button class="link-btn" id="agentAddAllBtn" type="button">Добавить все</button>
+        </div>
+        <div id="agentList" class="stack"></div>
+      </section>
+
+      <section class="empty" id="agentEmpty">
+        <div class="empty-art"><svg class="i big"><use href="#i-agent"/></svg></div>
+        <h3>Агент ждёт текст</h3>
+        <p class="muted">Он умеет выцеплять коды рядом с словами «промокод», «купон», «bonus» и просто находить подозрительно кодовые строки.</p>
+      </section>
+    </main>
+
+    <!-- ═══ Экран: База ═══ -->
+    <main class="screen" id="screenBase" hidden>
+      <section class="stats">
+        <div class="stat card"><span class="stat-num" id="statTotal">0</span><span class="stat-label">всего</span></div>
+        <div class="stat card ok"><span class="stat-num" id="statActive">0</span><span class="stat-label">активных</span></div>
+        <div class="stat card warn"><span class="stat-num" id="statUsed">0</span><span class="stat-label">использовано</span></div>
+        <div class="stat card bad"><span class="stat-num" id="statExpired">0</span><span class="stat-label">истекло</span></div>
+      </section>
+
+      <div class="toolbar">
+        <label class="search">
+          <svg class="i"><use href="#i-search"/></svg>
+          <input id="baseSearch" type="search" placeholder="Поиск по коду или метке" autocomplete="off" />
+        </label>
+        <div class="filters" id="baseFilters">
+          <button class="filter active" data-status="all" type="button">Все</button>
+          <button class="filter" data-status="active" type="button">Активные</button>
+          <button class="filter" data-status="used" type="button">Использ.</button>
+          <button class="filter" data-status="expired" type="button">Истёкшие</button>
+        </div>
+      </div>
+
+      <div id="baseList" class="stack base-list"></div>
+
+      <section class="empty" id="baseEmpty">
+        <div class="empty-art"><svg class="i big"><use href="#i-db"/></svg></div>
+        <h3>База пуста</h3>
+        <p class="muted">Добавьте первый код — вручную, из «Проверки» или через «Агент».</p>
+        <button class="btn primary" id="baseEmptyAddBtn" type="button">
+          <svg class="i"><use href="#i-plus"/></svg><span>Добавить код</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- ═══ Нижняя навигация ═══ -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="nav-item active" data-tab="check" type="button">
+        <svg class="i"><use href="#i-shield"/></svg><span>Проверка</span>
+      </button>
+      <button class="nav-item" data-tab="agent" type="button">
+        <svg class="i"><use href="#i-agent"/></svg><span>Агент</span>
+      </button>
+      <button class="nav-item" data-tab="base" type="button">
+        <svg class="i"><use href="#i-db"/></svg><span>База</span>
+      </button>
+      <button class="nav-fab" id="fabAdd" type="button" aria-label="Добавить код">
+        <svg class="i"><use href="#i-plus"/></svg>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ═══ Модалка: код ═══ -->
+  <div class="sheet" id="codeSheet" hidden>
+    <div class="sheet-bg" data-close="codeSheet"></div>
+    <form class="sheet-panel" id="codeForm" autocomplete="off">
+      <div class="sheet-grip"></div>
+      <div class="sheet-head">
+        <h2 id="codeSheetTitle">Новый код</h2>
+        <button class="icon-btn" type="button" data-close="codeSheet" aria-label="Закрыть"><svg class="i"><use href="#i-close"/></svg></button>
+      </div>
+      <label class="field">
+        <span class="field-label">Код</span>
+        <input id="codeValue" type="text" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="GALAXY2024" />
+        <span class="field-error" id="codeError"></span>
+      </label>
+      <label class="field">
+        <span class="field-label">Статус</span>
+        <div class="segmented" id="codeStatus">
+          <button type="button" data-value="active" class="active">Активен</button>
+          <button type="button" data-value="used">Использован</button>
+          <button type="button" data-value="expired">Истёк</button>
+        </div>
+      </label>
+      <label class="field">
+        <span class="field-label">Метка <span class="muted">(необязательно)</span></span>
+        <input id="codeLabel" type="text" placeholder="Например: скидка 15% у партнёра" maxlength="80" />
+      </label>
+      <label class="field">
+        <span class="field-label">Заметка</span>
+        <textarea id="codeNote" rows="2" placeholder="Источник, срок действия, условия…" maxlength="400"></textarea>
+      </label>
+      <div class="sheet-actions">
+        <button class="btn ghost danger" type="button" id="codeDeleteBtn" hidden>
+          <svg class="i"><use href="#i-trash"/></svg>Удалить
+        </button>
+        <button class="btn primary" type="submit" id="codeSaveBtn">Сохранить</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ═══ Шит: настройки ═══ -->
+  <div class="sheet" id="settingsSheet" hidden>
+    <div class="sheet-bg" data-close="settingsSheet"></div>
+    <div class="sheet-panel">
+      <div class="sheet-grip"></div>
+      <div class="sheet-head">
+        <h2>Настройки</h2>
+        <button class="icon-btn" type="button" data-close="settingsSheet" aria-label="Закрыть"><svg class="i"><use href="#i-close"/></svg></button>
+      </div>
+
+      <div class="setting-row">
+        <div><strong>Тема</strong><p class="muted small">Тёмная или светлая</p></div>
+        <div class="segmented small" id="themeSwitch">
+          <button type="button" data-value="dark" class="active">Тёмная</button>
+          <button type="button" data-value="light">Светлая</button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span class="field-label">Адрес базы (Teable API)</span>
+        <input id="baseUrlInput" type="url" placeholder="https://…/api/table/…/records" />
+        <span class="field-hint">Необязательно. Если задан — «Проверка» попробует сверить коды удалённо.</span>
+      </label>
+
+      <label class="field">
+        <span class="field-label">GitHub-репозиторий для обновлений</span>
+        <input id="repoInput" type="text" placeholder="owner/repo" />
+      </label>
+
+      <div class="setting-row">
+        <div><strong>Проверить обновления</strong><p class="muted small" id="updateStatus">Версия <span id="appVersion">1.0.0</span></p></div>
+        <button class="btn ghost small" id="checkUpdatesBtn" type="button"><svg class="i"><use href="#i-refresh"/></svg>Проверить</button>
+      </div>
+
+      <div class="setting-row">
+        <div><strong>Данные</strong><p class="muted small">Экспорт и импорт базы</p></div>
+        <div class="row-gap">
+          <button class="btn ghost small" id="exportBtn" type="button"><svg class="i"><use href="#i-download"/></svg>Экспорт</button>
+          <button class="btn ghost small" id="importBtn" type="button"><svg class="i"><use href="#i-upload"/></svg>Импорт</button>
+        </div>
+      </div>
+      <input type="file" id="importFile" accept="application/json,.json" hidden />
+
+      <p class="about muted small">CheckCode Pro · офлайн-база хранится на устройстве. Номера и коды никуда не отправляются без вашего действия.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

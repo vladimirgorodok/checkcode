@@ -1,0 +1,15 @@
+# артефакты сборки
+dist/
+android/build-manual/
+android/app/src/main/assets/www/
+*.idsig
+
+# ключи подписи
+*.keystore
+*.jks
+keystore.properties
+
+# системное
+.DS_Store
+Thumbs.db
+*.log
