@@ -31,6 +31,12 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.DataInputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Locale;
@@ -49,6 +55,8 @@ public class MainActivity extends Activity {
     private static final int REQ_FILE_CHOOSER = 1001;
     private static final int REQ_EXPORT = 1002;
     private static final int REQ_IMPORT = 1003;
+    private static final int MAX_FETCH_SIZE = 2 * 1024 * 1024; // 2 MB
+    private static final int FETCH_TIMEOUT = 15000;
 
     private static final Map<String, String> MIME = new HashMap<>();
     static {
@@ -78,6 +86,8 @@ public class MainActivity extends Activity {
     private boolean pageReady = false;
     private boolean minElapsed = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService fetchExecutor = Executors.newCachedThreadPool();
+    private final AtomicInteger fetchIdCounter = new AtomicInteger(0);
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -437,6 +447,56 @@ public class MainActivity extends Activity {
         @android.webkit.JavascriptInterface
         public String version() {
             return "1.0.0";
+        }
+
+        @android.webkit.JavascriptInterface
+        public void fetchText(final String url, final int requestId) {
+            fetchExecutor.execute(() -> {
+                String result;
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setConnectTimeout(FETCH_TIMEOUT);
+                    conn.setReadTimeout(FETCH_TIMEOUT);
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setRequestProperty("User-Agent",
+                            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36");
+                    conn.connect();
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        final String msg = "HTTP " + code + ": " + conn.getResponseMessage();
+                        callJs("window.__onFetch && window.__onFetch(" + requestId + ",false," + JSONObject.quote(msg) + ")");
+                        conn.disconnect();
+                        return;
+                    }
+                    ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int total = 0;
+                    try (InputStream in = conn.getInputStream()) {
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            total += n;
+                            if (total > MAX_FETCH_SIZE) {
+                                callJs("window.__onFetch && window.__onFetch(" + requestId + ",false," + JSONObject.quote("Response too large (>2MB)") + ")");
+                                conn.disconnect();
+                                return;
+                            }
+                            buffer.write(buf, 0, n);
+                        }
+                    }
+                    result = buffer.toString("UTF-8");
+                    conn.disconnect();
+                    final String encodedResult = JSONObject.quote(result);
+                    callJs("window.__onFetch && window.__onFetch(" + requestId + ",true," + encodedResult + ")");
+                } catch (Exception e) {
+                    final String err = e.getClass().getSimpleName() + ": " + e.getMessage();
+                    callJs("window.__onFetch && window.__onFetch(" + requestId + ",false," + JSONObject.quote(err) + ")");
+                }
+            });
+        }
+
+        @android.webkit.JavascriptInterface
+        public int nextFetchId() {
+            return fetchIdCounter.incrementAndGet();
         }
     }
 }

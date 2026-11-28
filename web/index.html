@@ -136,11 +136,16 @@
 
       <section class="sources card">
         <h2>Официальные каналы</h2>
-        <p class="muted small">Откройте источник, скопируйте текст и вставьте его выше.</p>
+        <p class="muted small">Автоматический поиск кодов в источниках. Нажмите «Автопоиск».</p>
         <div class="chips" id="sourceChips">
-          <a class="chip" href="https://t.me/" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg>Telegram</a>
-          <a class="chip" href="https://vk.com/" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg>VK</a>
-          <a class="chip" href="https://www.google.com/search?q=%D0%BF%D1%80%D0%BE%D0%BC%D0%BE%D0%BA%D0%BE%D0%B4" target="_blank" rel="noopener"><svg class="i"><use href="#i-search"/></svg>Веб-поиск</a>
+          <a class="chip" href="https://t.me/s/bonuslesta" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg>Telegram</a>
+          <a class="chip" href="https://vk.com/bonuslesta" target="_blank" rel="noopener"><svg class="i"><use href="#i-link"/></svg>VK</a>
+        </div>
+        <div style="margin-top:12px">
+          <button class="btn primary alt small" id="agentAutoBtn" type="button">
+            <svg class="i"><use href="#i-refresh"/></svg><span>Автопоиск</span>
+          </button>
+          <span class="muted small" id="agentAutoStatus" style="margin-left:8px"></span>
         </div>
       </section>
 
@@ -281,6 +286,17 @@
       <div class="setting-row">
         <div><strong>Проверить обновления</strong><p class="muted small" id="updateStatus">Версия <span id="appVersion">1.0.0</span></p></div>
         <button class="btn ghost small" id="checkUpdatesBtn" type="button"><svg class="i"><use href="#i-refresh"/></svg>Проверить</button>
+      </div>
+
+      <div class="setting-row">
+        <div><strong>Импорт из Teable</strong><p class="muted small">Вставьте ссылку на общую таблицу Teable (share link)</p></div>
+      </div>
+      <label class="field">
+        <input id="teableLinkInput" type="url" placeholder="https://app.teable.ai/s/..." />
+      </label>
+      <div class="setting-row" style="padding-top:0;border:none">
+        <button class="btn ghost small" id="teableImportBtn" type="button"><svg class="i"><use href="#i-download"/></svg>Импортировать</button>
+        <span class="muted small" id="teableStatus"></span>
       </div>
 
       <div class="setting-row">

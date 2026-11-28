@@ -204,3 +204,35 @@ export function debounce(fn, wait = 200) {
     t = setTimeout(() => fn(...args), wait);
   };
 }
+
+/**
+ * Нативный HTTP-мост — выполняет GET-запрос без CORS.
+ * Если мост недоступен, использует обычный fetch (может не сработать из-за CORS).
+ */
+let fetchCallbacks = {};
+let fetchIdCounter = 0;
+
+const bridge = typeof window !== 'undefined' && window.CheckCodeBridge;
+
+export async function nativeFetch(url) {
+  if (bridge && bridge.nextFetchId) {
+    return new Promise((resolve, reject) => {
+      const id = bridge.nextFetchId();
+      fetchCallbacks[id] = (ok, data) => {
+        delete fetchCallbacks[id];
+        if (ok) resolve(data);
+        else reject(new Error(data));
+      };
+      bridge.fetchText(url, id);
+    });
+  }
+  // fallback
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return res.text();
+}
+
+window.__onFetch = (id, ok, data) => {
+  const cb = fetchCallbacks[id];
+  if (cb) cb(ok, data);
+};

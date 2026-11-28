@@ -3,6 +3,7 @@ import {
   uid, nowISO, formatDateRu, formatDateTimeRu, normalizeCode, validateCode,
   parseCodesInput, extractCandidates, compareVersions, sanitizeState,
   sanitizeCodeRow, summarize, findCode, escapeHtml, debounce, defaultState,
+  nativeFetch,
 } from './core.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -17,6 +18,7 @@ let sheetStatus = 'active';
 let checkResults = [];
 let agentResults = [];
 let updateInfo = null;
+let nativeFetchCb; // eslint-disable-line no-unused-vars
 
 function loadState() {
   try {
@@ -31,14 +33,22 @@ function loadState() {
 function seedState() {
   const s = defaultState();
   const now = nowISO();
-  const samples = [
+  // Встраиваем коды из Teable (builtin-codes.json)
+  let builtinCodes = [];
+  try {
+    // встроенные данные
+    const raw = [{"id":"rec01","code":"17JUNELETSGO","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec02","code":"PRIVETBLITZVTELEGE","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec03","code":"OLDONRHM","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec04","code":"MEGALIONISALEGEND","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec05","code":"100KBUTWAIT125K","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec06","code":"IRISH47","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec07","code":"DEPZESOKPRIZEDEPZES","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec08","code":"DOTAMEGAFON","status":"expired","label":"Ценные подарки","note":"Импорт из Teable","source":"teable"},{"id":"rec09","code":"HAPPYBDAYHVII","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec10","code":"HAPPYBDAYHVII2","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec11","code":"HAPPYBDAYHVII3","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec12","code":"HAPPYBDAYHVII4","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec13","code":"HAPPYBDAYHVII5","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec14","code":"HAPPYBDAYHVII6","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec15","code":"HAPPYBDAYHVII7","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec16","code":"HAPPYBDAYHVII8","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec17","code":"HAPPYBDAYHVII9","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec18","code":"HAPPYBDAYHVII10","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec19","code":"HAPPYBDAYHVII11","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec20","code":"PAPABOWI","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec21","code":"PAPABOWI2","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec22","code":"PAPABOWI3","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec23","code":"PAPABOWI4","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec24","code":"PAPABOWI5","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec25","code":"PAPABOWI6","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec26","code":"PAPABOWI7","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec27","code":"MEGALULZXC","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec28","code":"MEGALULZXC2","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec29","code":"OTSBONUS","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec30","code":"OTSBONUS2","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec31","code":"OTSBONUS3","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec32","code":"GARYCHARLES","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec33","code":"ANGRYCHARLES2","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec34","code":"ANGRYCHARLES3","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec35","code":"ANGRYCHARLES4","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec36","code":"ANGRYCHARLES5","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec37","code":"ANGRYCHARLES7","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec38","code":"ANGRYCHARLES8","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec39","code":"ANGRYCHARLES9","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec40","code":"ANGRYCHARLES10","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec41","code":"ANGRYCHARLES11","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec42","code":"ANGRYCHARLES12","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec43","code":"ANGRYCHARLES13","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec44","code":"ANGRYCHARLES14","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec45","code":"ANGRYCHARLES15","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec46","code":"KAKASHKATANKI","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec47","code":"FUNTANKS","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec48","code":"BRAWLFORTANKS","status":"expired","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec49","code":"GOLDENTICKETS","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec50","code":"GOLDENTICKETS2","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec51","code":"GOLDENTICKETS3","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec52","code":"GOLDENTICKETS4","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec53","code":"GOLDENTICKETS5","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec54","code":"GOLDENTICKETS6","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec55","code":"GOLDENTICKETS7","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec56","code":"GOLDENTICKETS8","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec57","code":"GOLDENTICKETS9","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec58","code":"GOLDENTICKETS10","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec59","code":"GOLDENTICKETS11","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec60","code":"GOLDENTICKETS12","status":"active","label":"Коллекция «Танки на прокачку»","note":"Импорт из Teable","source":"teable"},{"id":"rec61","code":"FERSTERBESTER","status":"active","label":"День рождения Лисы","note":"Импорт из Teable: https://t.me/s/bonuslesta","source":"teable"},{"id":"rec62","code":"HAPPYANIVLESTA","status":"active","label":"День рождения Лисы","note":"Импорт из Teable: https://t.me/s/bonuslesta","source":"teable"},{"id":"rec63","code":"RUSSIANHORAGA","status":"active","label":"День рождения Лисы","note":"Импорт из Teable: https://t.me/s/bonuslesta","source":"teable"},{"id":"rec64","code":"GRANDALTERNATIVE","status":"active","label":"День рождения Лисы","note":"Импорт из Teable: https://t.me/s/bonuslesta","source":"teable"}]; // будет заменён сборщиком
+    if (Array.isArray(raw)) builtinCodes = raw;
+    else if (raw?.codes) builtinCodes = raw.codes;
+  } catch {}
+  if (builtinCodes.length === 0) builtinCodes = [
     { code: 'GALAXY2024', status: 'active', label: 'Скидка 15% · партнёр', note: 'Действует до 30.06' },
     { code: 'WEEKEND-15', status: 'active', label: 'Бонус выходного дня', note: '' },
     { code: 'TEST1234', status: 'used', label: 'Тестовый код', note: 'Сгорел после активации' },
-    { code: 'OLD2023', status: 'expired', label: 'Прошлогодняя акция', note: 'Не действует' },
   ];
-  s.codes = samples.map((r, i) => sanitizeCodeRow({
-    id: uid(), ...r, source: 'manual', createdAt: now, updatedAt: now,
+  s.codes = builtinCodes.map((r, i) => sanitizeCodeRow({
+    id: uid(), ...r, source: r.source || 'manual',
+    createdAt: now, updatedAt: now,
   }));
   return s;
 }
@@ -515,6 +525,141 @@ $('#importFile').addEventListener('change', (e) => {
   reader.readAsText(file);
   e.target.value = '';
 });
+
+/* ─────────── Импорт из Teable ─────────── */
+$('#teableImportBtn').addEventListener('click', importFromTeable);
+
+async function importFromTeable() {
+  const link = $('#teableLinkInput').value.trim();
+  if (!link || !link.startsWith('https://app.teable.ai/s/')) {
+    toast('Вставьте ссылку вида https://app.teable.ai/s/...', 'bad');
+    return;
+  }
+  const shareId = link.split('/s/')[1]?.split('?')[0]?.split('/')[0];
+  if (!shareId) { toast('Не удалось распознать shareId из ссылки', 'bad'); return; }
+
+  const statusEl = $('#teableStatus');
+  statusEl.textContent = 'Получаем данные…';
+
+  try {
+    const text = await nativeFetch(`https://app.teable.ai/s/${shareId}`);
+    // Ищем __NEXT_DATA__ в HTML
+    const m = text.match(/<script id="__NEXT_DATA__"[^>]*>([^<]+)<\/script>/);
+    if (!m) { toast('Не удалось найти данные на странице', 'bad'); statusEl.textContent = ''; return; }
+
+    const nextData = JSON.parse(m[1]);
+    const pageProps = nextData?.props?.pageProps;
+    if (!pageProps?.recordsServerData?.records) {
+      toast('В таблице нет записей', 'bad');
+      statusEl.textContent = '';
+      return;
+    }
+
+    const records = pageProps.recordsServerData.records;
+    const fields = pageProps.fieldServerData || [];
+
+    // Определяем ID полей
+    const fieldNameToId = {};
+    fields.forEach((f) => { fieldNameToId[f.name] = f.id; });
+
+    const codeField = fieldNameToId['Код'] || 'fldzE0gw5OWkmkHh6xD';
+    const statusField = fieldNameToId['Статус'] || 'fld3TxijhTIyr0v7Xic';
+    const commentField = fieldNameToId['Комментарий'] || 'fldcRMSIaJrLLMcRA9U';
+    const sourceField = fieldNameToId['Источник'];
+
+    const statusMap = { 'Активен': 'active', 'Использован': 'used', 'Заблокирован': 'expired' };
+
+    let added = 0;
+    records.forEach((r) => {
+      const f = r.fields || {};
+      const code = (f[codeField] || f['Код'] || '').toString().trim();
+      if (!code) return;
+      const exists = findCode(state.codes, code);
+      if (exists) return;
+      const rawStatus = (f[statusField] || '').toString();
+      const status = statusMap[rawStatus] || 'active';
+      const label = (f[commentField] || '').toString().slice(0, 80);
+      const source = sourceField ? (f[sourceField] || '') : '';
+      const note = 'Импорт Teable' + (source ? ': ' + source : '');
+      state.codes.push(sanitizeCodeRow({
+        id: uid(), code, status, label, note, source: 'teable',
+        createdAt: nowISO(), updatedAt: nowISO(),
+      }));
+      added++;
+    });
+
+    if (added) { saveState(); renderBase(); }
+    toast(`Добавлено кодов: ${added}`, added ? 'ok' : '');
+    statusEl.textContent = added ? `Добавлено: ${added}` : 'Новых кодов нет';
+  } catch (err) {
+    toast('Ошибка: ' + err.message, 'bad');
+    statusEl.textContent = '';
+  }
+}
+
+/* ─────────── Автопоиск в Агенте ─────────── */
+const AGENT_SOURCES = [
+  'https://t.me/s/bonuslesta',
+  'https://vk.com/bonuslesta',
+];
+
+$('#agentAutoBtn').addEventListener('click', runAgentAutoSearch);
+
+async function runAgentAutoSearch() {
+  const statusEl = $('#agentAutoStatus');
+  statusEl.textContent = 'Сканируем…';
+  const btn = $('#agentAutoBtn');
+  const prev = btn.innerHTML;
+  btn.innerHTML = '<span class="loader-dot"></span><span>Поиск…</span>';
+  btn.disabled = true;
+
+  const allTexts = [];
+
+  for (const source of AGENT_SOURCES) {
+    try {
+      let text = '';
+      if (bridge && bridge.fetchText) {
+        text = await nativeFetch(source);
+      } else {
+        // fallback: fetch (CORS может не работать)
+        const res = await fetch(source);
+        if (res.ok) text = await res.text();
+        else text = '';
+      }
+      if (text) allTexts.push(text);
+    } catch (e) {
+      allTexts.push(''); // ignore error per source
+    }
+  }
+
+  btn.innerHTML = prev;
+  btn.disabled = false;
+
+  const allFound = [];
+  const seenCodes = new Set();
+
+  for (const text of allTexts) {
+    const found = extractCandidates(text, 40);
+    for (const c of found) {
+      if (!seenCodes.has(c.code)) {
+        seenCodes.add(c.code);
+        const row = findCode(state.codes, c.code);
+        allFound.push({ ...c, inBase: !!row, rowId: row?.id || null });
+      }
+    }
+  }
+
+  if (!allFound.length) {
+    statusEl.textContent = 'Кодов не найдено (возможно CORS)';
+    toast('Автопоиск не нашёл коды. Вставьте текст вручную.', 'bad');
+    return;
+  }
+
+  agentResults = allFound;
+  renderAgent();
+  statusEl.textContent = `Найдено: ${allFound.length}`;
+  toast(`Автопоиск: ${allFound.length} кодов`, 'ok');
+}
 
 window.__onImportText = (text) => importJSON(text);
 
